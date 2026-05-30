@@ -1,0 +1,400 @@
+<style>
+    * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+    }
+
+    body {
+        background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        overflow-x: hidden;
+        perspective: 1000px;
+    }
+
+    h1 {
+        color: #fff;
+        margin-bottom: 20px;
+        text-shadow: 0 0 10px rgba(255,255,255,0.5);
+        text-align: center;
+    }
+
+    .card-container {
+        width: 350px;
+        height: 480px;
+        position: relative;
+        transform-style: preserve-3d;
+        transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        cursor: pointer;
+    }
+
+    .card-container.open {
+        transform: rotateY(-180deg);
+    }
+
+    .card-side {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        border-radius: 20px;
+        backface-visibility: hidden;
+        box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+    }
+
+    .card-front {
+        background: linear-gradient(45deg, #ff416c, #ff4b2b);
+        color: white;
+        z-index: 2;
+    }
+
+    .card-front h2 {
+        font-size: 2rem;
+        text-align: center;
+        animation: pulse 2s infinite;
+    }
+
+    .click-hint {
+        margin-top: 20px;
+        background: rgba(255,255,255,0.2);
+        padding: 8px 15px;
+        border-radius: 20px;
+        font-size: 0.9rem;
+    }
+
+    .card-back {
+        background: #fff;
+        color: #333;
+        transform: rotateY(180deg);
+        justify-content: space-between;
+    }
+
+    .wish-text {
+        text-align: center;
+        font-size: 1.1rem;
+        line-height: 1.5;
+        color: #555;
+        margin-top: 5px;
+    }
+
+    /* --- ดีไซน์โซนเค้กใหม่ สวยชัวร์ ไม่เลอะเทอะ --- */
+    .cake-zone {
+        position: relative;
+        width: 100%;
+        height: 140px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        margin: 10px 0;
+    }
+
+    .cake-emoji {
+        font-size: 5.5rem;
+        position: relative;
+        user-select: none;
+        filter: drop-shadow(0 10px 15px rgba(0,0,0,0.15));
+    }
+
+    /* แสงไฟเทียนจำลองครอบทับ */
+    .fire-glow {
+        position: absolute;
+        top: 5px;
+        width: 16px;
+        height: 24px;
+        background: radial-gradient(circle at 50% 80%, #ffeb3b, #ff9800, transparent);
+        border-radius: 50% 50% 20% 20% / 60% 60% 40% 40%;
+        animation: flicker 0.15s ease-in-out infinite alternate;
+        box-shadow: 0 0 15px #ff9800, 0 0 30px #ff3d00;
+        transition: transform 0.2s, opacity 0.2s;
+        pointer-events: none;
+    }
+
+    .fire-glow.extinguished {
+        opacity: 0;
+        transform: scale(0);
+    }
+
+    /* --- Game System UI --- */
+    .blow-game-container {
+        width: 100%;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        margin-top: 5px;
+    }
+
+    .progress-bar-bg {
+        width: 80%;
+        height: 12px;
+        background: #eee;
+        border-radius: 6px;
+        overflow: hidden;
+        box-shadow: inset 0 2px 5px rgba(0,0,0,0.2);
+        margin-bottom: 5px;
+    }
+
+    .progress-bar-fill {
+        width: 0%;
+        height: 100%;
+        background: linear-gradient(to right, #00bcd4, #4caf50);
+        transition: width 0.1s ease;
+    }
+
+    .game-status {
+        font-size: 0.85rem;
+        font-weight: bold;
+        color: #e91e63;
+    }
+
+    .controls {
+        margin-top: 30px;
+        display: flex;
+        gap: 15px;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .btn {
+        padding: 12px 24px;
+        border: none;
+        border-radius: 25px;
+        cursor: pointer;
+        font-weight: bold;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    }
+
+    .btn-primary { background: #e91e63; color: white; }
+    .btn-secondary { background: #00bcd4; color: white; }
+    .btn-success { background: #4caf50; color: white; }
+    .btn-game { background: #ff9800; color: white; animation: pulse 1s infinite; }
+
+    .btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+    }
+
+    .confetti {
+        position: absolute;
+        width: 10px;
+        height: 10px;
+        background-color: #f00;
+        opacity: 0;
+        animation: fall 3s linear infinite;
+        top: -10px;
+        z-index: 999;
+    }
+
+    @keyframes flicker {
+        0% { transform: scale(1) rotate(-2deg); }
+        100% { transform: scale(1.1) rotate(4deg); }
+    }
+
+    @keyframes pulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+        100% { transform: scale(1); }
+    }
+
+    @keyframes fall {
+        0% { top: -10px; transform: translateX(0) rotate(0deg); opacity: 1; }
+        100% { top: 100vh; transform: translateX(100px) rotate(360deg); opacity: 0; }
+    }
+</style>
+
+<h1>🎉 Happy Birthday My Best Friend! 🎁</h1>
+
+<div class="card-container" id="birthdayCard" onclick="toggleCard(event)">
+    <div class="card-side card-front">
+        <h2>HBD TO YOU!! 💖</h2>
+        <p style="font-size: 4rem; margin: 20px 0;">🎁</p>
+        <div class="click-hint">คลิกเพื่อเปิดการ์ด ✨</div>
+    </div>
+
+    <div class="card-side card-back">
+        <h3 style="color: #e91e63; font-size: 1.4rem;">มีความสุขมากๆ นะเพื่อนรัก!</h3>
+        
+        <div class="cake-zone">
+            <div class="cake-emoji" id="cakeObject">🎂</div>
+            <div class="fire-glow" id="cakeFlame"></div>
+        </div>
+
+        <div class="blow-game-container" id="gameUI">
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" id="progressBar"></div>
+            </div>
+            <div class="game-status" id="gameStatus">กดยืนยันเพื่อเริ่มเป่า!</div>
+        </div>
+
+        <div class="wish-text">
+            <p id="dynamicWish">ขอให้ปีนี้เป็นปีที่ดีที่สุด คิดสิ่งใดก็สมปรารถนา สุขภาพแข็งแรง ร่ำรวยเงินทองและเสียงหัวเราะนะ!</p>
+        </div>
+        
+        <p style="font-size: 0.8rem; color: #888;">คลิกนอกโซนเกมเพื่อปิดการ์ด</p>
+    </div>
+</div>
+
+<div class="controls">
+    <button class="btn btn-primary" onclick="triggerConfetti()">🎉 จุดพลุกระดาษ</button>
+    <button class="btn btn-secondary" onclick="changeWish()">✍️ สุ่มคำอวยพรใหม่</button>
+    <button class="btn btn-success" id="mainBlowBtn" onclick="startBlowGame()">🎂 เริ่มเกมเป่าเทียน</button>
+</div>
+
+<script>
+    let gameActive = false;
+    let blowPower = 0;
+    let gameTimer = null;
+    let decayTimer = null;
+
+    function toggleCard(event) {
+        const card = document.getElementById('birthdayCard');
+        if (event.target.closest('#gameUI') || event.target.closest('.btn-game')) {
+            return;
+        }
+        card.classList.toggle('open');
+    }
+
+    function startBlowGame() {
+        const card = document.getElementById('birthdayCard');
+        if(!card.classList.contains('open')) {
+            card.classList.add('open');
+        }
+
+        const flame = document.getElementById('cakeFlame');
+        const cake = document.getElementById('cakeObject');
+        
+        flame.classList.remove('extinguished');
+        flame.style.transform = "scale(1)";
+        cake.innerText = "🎂"; // รีเซ็ตกลับเป็นเค้กมีเทียนปกติ
+
+        const gameUI = document.getElementById('gameUI');
+        const mainBlowBtn = document.getElementById('mainBlowBtn');
+        const gameStatus = document.getElementById('gameStatus');
+        const progressBar = document.getElementById('progressBar');
+
+        gameUI.style.display = 'flex';
+        blowPower = 0;
+        progressBar.style.width = '0%';
+        gameActive = true;
+
+        mainBlowBtn.innerText = "💨 กดรัวๆ เพื่อเป่า!!";
+        mainBlowBtn.className = "btn btn-game";
+        mainBlowBtn.setAttribute("onclick", "hitBlow()");
+        gameStatus.innerText = "เร็วเข้า! มีเวลา 5 วินาที กดรัวๆ!!";
+
+        let timeLeft = 5.0;
+        clearInterval(gameTimer);
+        clearInterval(decayTimer);
+
+        gameTimer = setInterval(() => {
+            timeLeft -= 0.1;
+            if (timeLeft <= 0) {
+                endBlowGame(false);
+            } else {
+                gameStatus.innerText = `⏳ เวลาที่เหลือ: ${timeLeft.toFixed(1)} วินาที!`;
+            }
+        }, 100);
+
+        decayTimer = setInterval(() => {
+            if (blowPower > 0) {
+                blowPower -= 4; // เพิ่มความยากขึ้นนิดหน่อยให้สนุกๆ
+                if (blowPower < 0) blowPower = 0;
+                updateProgressBar();
+            }
+        }, 70);
+    }
+
+    function hitBlow() {
+        if (!gameActive) return;
+        blowPower += 9;
+        if (blowPower > 100) blowPower = 100;
+        updateProgressBar();
+
+        const flame = document.getElementById('cakeFlame');
+        let shrinkFactor = (100 - blowPower) / 100;
+        flame.style.transform = `scale(${shrinkFactor})`;
+
+        if (blowPower >= 100) {
+            endBlowGame(true);
+        }
+    }
+
+    function updateProgressBar() {
+        const progressBar = document.getElementById('progressBar');
+        progressBar.style.width = blowPower + '%';
+    }
+
+    function endBlowGame(isSuccess) {
+        gameActive = false;
+        clearInterval(gameTimer);
+        clearInterval(decayTimer);
+
+        const mainBlowBtn = document.getElementById('mainBlowBtn');
+        const gameStatus = document.getElementById('gameStatus');
+        const flame = document.getElementById('cakeFlame');
+        const cake = document.getElementById('cakeObject');
+
+        mainBlowBtn.innerText = "🎂 เริ่มเกมเป่าเทียน";
+        mainBlowBtn.className = "btn btn-success";
+        mainBlowBtn.setAttribute("onclick", "startBlowGame()");
+
+        if (isSuccess) {
+            flame.classList.add('extinguished');
+            cake.innerText = "🍰"; // เปลี่ยนเป็นชิ้นเค้กน่ากินหลังเทียนดับสำเร็จ!
+            gameStatus.innerText = "🎉 สำเร็จ! เทียนดับแล้วจ้าาา!";
+            triggerConfetti();
+            setTimeout(() => alert('🎂 แกเป่าสำเร็จแล้ว! ขอให้คำอธิษฐานวันเกิดปีนี้เป็นจริงนะเพื่อนรัก! ✨'), 100);
+        } else {
+            flame.style.transform = "scale(1)";
+            gameStatus.innerText = "❌ หมดเวลา! ลมเป่าไม่แรงพอ เอาใหม่นะ";
+            alert('🔥 ว้ายยย เป่าไม่ทัน! เทียนยังไม่ดับเลย ลองใหม่อีกรอบรัวนิ้วให้ไวขึ้นนะเพื่อน!');
+        }
+    }
+
+    const wishes = [
+        "ขอให้ปีนี้เป็นปีที่ดีที่สุด คิดสิ่งใดก็สมปรารถนา สุขภาพแข็งแรง ร่ำรวยเงินทองและเสียงหัวเราะนะ!",
+        "สุขสันต์วันเกิดนะเพื่อน! ขอให้แกมีความสุขมากๆ แฟนรักแฟนหลง เงินทองไหลมาเทมาไม่ขาดสาย!",
+        "HBD จ้า! ขอให้เรียนเก่งๆ งานปังๆ รวยแล้วอย่าลืมมาเลี้ยงหมูกระทะกันด้วยนะเพื่อนรัก!",
+        "Happy Birthday! ขอให้แกมีรอยยิ้มในทุกๆ วัน เจอแต่สิ่งดีๆ เข้ามาในชีวิตนะ"
+    ];
+
+    function changeWish() {
+        const wishText = document.getElementById('dynamicWish');
+        const finalIndex = Math.floor(Math.random() * wishes.length);
+        wishText.innerText = wishes[finalIndex];
+        
+        const card = document.getElementById('birthdayCard');
+        if(!card.classList.contains('open')) {
+            card.classList.add('open');
+        }
+    }
+
+    function triggerConfetti() {
+        const colors = ['#ff416c', '#ff4b2b', '#00bcd4', '#4caf50', '#ffeb3b', '#e91e63'];
+        for (let i = 0; i < 120; i++) {
+            const confetti = document.createElement('div');
+            confetti.classList.add('confetti');
+            confetti.style.left = Math.random() * 100 + 'vw';
+            confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+            confetti.style.animationDuration = (Math.random() * 2 + 2) + 's';
+            confetti.style.opacity = Math.random();
+            
+            document.body.appendChild(confetti);
+
+            setTimeout(() => {
+                confetti.remove();
+            }, 4000);
+        }
+    }
+</script>
